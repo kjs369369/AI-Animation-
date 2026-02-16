@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Animation Automation Framework</title>
+    <!-- Google Fonts: Cinzel (Hogwarts Style), Noto Sans KR (Standard Clarity) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --hogwarts-burgundy: #740001;
+            --slytherin-green: #1A472A;
+            --hogwarts-gold: #D3A625;
+            --dark-navy: #222F5B;
+            --parchment: #f4e4bc;
+            --aged-paper: #e2d1a6;
+            --pure-black: #000000;
+        }
+
+        body {
+            background-color: #0a0a0a;
+            font-family: 'Noto Sans KR', sans-serif;
+            color: var(--pure-black);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* 양피지 질감 배경 및 테두리 */
+        .parchment-bg {
+            background: var(--parchment);
+            background-image: url('https://www.transparenttextures.com/patterns/p6.png');
+            box-shadow: 0 0 70px rgba(0,0,0,0.8), inset 0 0 120px rgba(139,69,19,0.35);
+            border: 12px solid transparent;
+            border-image: url('https://img.freepik.com/free-vector/vintage-ornamental-frame-design_53876-89640.jpg') 30 round;
+        }
+
+        .gothic-header {
+            font-family: 'Cinzel', serif;
+            letter-spacing: 1px;
+            color: var(--hogwarts-burgundy);
+        }
+
+        .myeongjo-bold {
+            font-family: 'Nanum Myeongjo', serif;
+            font-weight: 800;
+        }
+
+        /* 마법 토글 박스 */
+        .magic-toggle {
+            border: 2px solid #b2a078;
+            background: rgba(255, 255, 255, 0.5);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .magic-toggle:hover {
+            border-color: var(--hogwarts-gold);
+            background: rgba(255, 255, 255, 0.75);
+            transform: translateY(-2px);
+        }
+
+        .toggle-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.8s cubic-bezier(0, 1, 0, 1);
+        }
+
+        .toggle-open .toggle-content {
+            max-height: 3500px;
+        }
+
+        .toggle-icon {
+            transition: transform 0.4s ease;
+        }
+
+        .toggle-open .toggle-icon {
+            transform: rotate(180deg);
+        }
+
+        /* 프롬프트 영역 */
+        .prompt-box {
+            background: rgba(0, 0, 0, 0.09);
+            border-left: 6px solid var(--hogwarts-burgundy);
+            font-family: 'Noto Sans KR', sans-serif;
+            font-weight: 700;
+            color: #000;
+            white-space: pre-wrap;
+            font-size: 1.05rem;
+            letter-spacing: -0.01em;
+        }
+
+        /* 마법 버튼 */
+        .magic-btn {
+            background: var(--hogwarts-burgundy);
+            color: var(--hogwarts-gold);
+            font-family: 'Cinzel', serif;
+            font-weight: 900;
+            border: 2px solid var(--hogwarts-gold);
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .magic-btn:hover {
+            background: var(--dark-navy);
+            transform: scale(1.03);
+            box-shadow: 0 0 15px rgba(211, 166, 37, 0.5);
+        }
+
+        /* 토스트 메시지 */
+        #magic-toast {
+            visibility: hidden;
+            min-width: 280px;
+            background-color: var(--dark-navy);
+            color: var(--hogwarts-gold);
+            text-align: center;
+            border-radius: 12px;
+            padding: 20px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 50px;
+            transform: translateX(-50%);
+            border: 3px solid var(--hogwarts-gold);
+            font-weight: 900;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+        }
+
+        #magic-toast.show {
+            visibility: visible;
+            animation: fadein 0.4s, fadeout 0.4s 2.6s;
+        }
+
+        @keyframes fadein { from { bottom: 0; opacity: 0; } to { bottom: 50px; opacity: 1; } }
+        @keyframes fadeout { from { bottom: 50px; opacity: 1; } to { bottom: 0; opacity: 0; } }
+
+        .portkey-card {
+            background: rgba(255, 255, 255, 0.5);
+            border: 2px solid rgba(116, 0, 1, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        .portkey-card:hover {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: var(--hogwarts-burgundy);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-10 flex justify-center">
+
+    <div class="max-w-4xl w-full parchment-bg p-6 md:p-16 relative">
+        
+        <!-- Header -->
+        <div class="text-center mb-16">
+            <h1 class="gothic-header text-4xl md:text-6xl font-black mb-4 uppercase">AI Animation Pipeline</h1>
+            <p class="text-2xl md:text-3xl font-black text-red-950 mb-3 myeongjo-bold">자동화 애니메이션 생성 마법 주문서</p>
+            <div class="h-1.5 w-48 bg-yellow-700 mx-auto my-6"></div>
+            <p class="italic text-gray-950 font-black text-lg">"스토리의 혼을 담아 영상을 살아나게 합니다."</p>
+        </div>
+
+        <!-- Flow Steps -->
+        <div class="mb-14 bg-black/5 p-6 rounded-2xl border-2 border-dashed border-red-950/30">
+            <div class="grid grid-cols-3 md:grid-cols-5 gap-2 text-center text-xs md:text-sm font-black text-gray-900">
+                <div class="flex flex-col items-center">
+                    <span class="w-8 h-8 rounded-full bg-blue-900 text-white flex items-center justify-center mb-1">0</span> 주제추천
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="w-8 h-8 rounded-full bg-red-800 text-white flex items-center justify-center mb-1">1</span> 대본생성
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="w-8 h-8 rounded-full bg-green-800 text-white flex items-center justify-center mb-1">2</span> 캐릭터
+                </div>
+                <div class="flex flex-col items-center">
+                    <span class="w-8 h-8 rounded-full bg-blue-700 text-white flex items-center justify-center mb-1">3</span> 장면생성
+                </div>
+                <div class="flex flex-col items-center shadow-lg">
+                    <span class="w-8 h-8 rounded-full bg-yellow-600 text-white flex items-center justify-center mb-1 animate-pulse">4</span> 행동묘사
+                </div>
+            </div>
+        </div>
+
+        <!-- Magic Codex Toggles -->
+        <div class="space-y-10">
+            
+            <!-- STEP 0 -->
+            <div class="magic-toggle rounded-2xl overflow-hidden shadow-md" id="step0-toggle">
+                <button onclick="toggleStep('step0-toggle')" class="w-full p-6 text-left flex justify-between items-center bg-blue-900/10 hover:bg-blue-900/20">
+                    <div>
+                        <span class="gothic-header font-black text-xl text-blue-900">STEP 0.</span>
+                        <h2 class="text-2xl font-black ml-2 inline-block myeongjo-bold text-blue-950">스토리 주제 추천받기</h2>
+                    </div>
+                    <svg class="toggle-icon w-8 h-8 text-blue-900" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div class="toggle-content">
+                    <div class="p-8 border-t border-blue-900/20">
+                        <div class="relative">
+                            <div class="prompt-box p-6 rounded-xl mb-5 shadow-inner border-blue-900" id="prompt0" style="border-left-color: var(--dark-navy);">[사용자 입력]
+- 작성자 페르소나: <span class="text-blue-800 font-black">&lt;예: 몽환적인 동화 작가&gt;</span>
+- 대상 타겟: <span class="text-blue-800 font-black">&lt;예: 20대 사회초년생&gt;</span>
+- 선호 장르: <span class="text-blue-800 font-black">&lt;예: 판타지, 스릴러, 일상 등&gt;</span>
+
+당신은 전 세계적으로 사랑받는 창의적인 스토리텔러이자 AI 애니메이션 전문가입니다. 
+주어진 [사용자 입력] 설정을 바탕으로, AI 애니메이션으로 제작했을 때 시각적 연출이 돋보이고 타겟의 마음을 사로잡을 수 있는 스토리 주제 3가지를 추천해줘.
+
+각 주제는 다음을 포함해야 해:
+1. 제목 (강렬하고 호기심을 자극하는 것)
+2. 로그라인 (이야기의 핵심 갈등과 전개를 보여주는 매혹적인 한 줄 문장)
+
+제안하는 이야기들은 영상으로 구현했을 때의 시각적 재미(Visual interest)가 높아야 함을 잊지 마.</div>
+                            <button onclick="copyToClipboard('prompt0')" class="magic-btn px-10 py-4 rounded-full shadow-lg active:scale-95" style="background:var(--dark-navy)">주문 복사 (Copy)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 1 -->
+            <div class="magic-toggle rounded-2xl overflow-hidden shadow-md" id="step1-toggle">
+                <button onclick="toggleStep('step1-toggle')" class="w-full p-6 text-left flex justify-between items-center bg-red-900/10 hover:bg-red-900/20">
+                    <div>
+                        <span class="gothic-header font-black text-xl">STEP 1.</span>
+                        <h2 class="text-2xl font-black ml-2 inline-block myeongjo-bold text-red-950">스토리텔링 대본 생성</h2>
+                    </div>
+                    <svg class="toggle-icon w-8 h-8 text-red-900" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div class="toggle-content">
+                    <div class="p-8 border-t border-red-900/20">
+                        <div class="relative">
+                            <div class="prompt-box p-6 rounded-xl mb-5 shadow-inner" id="prompt1">[사용자 입력]
+- 주제: <span class="text-red-700 font-black">&lt;주제를 입력하세요&gt;</span>
+- 목표 분량: <span class="text-red-700 font-black">&lt;N분 내외&gt;</span>
+
+주어진 주제를 바탕으로, 오디오북과 영상 제작에 바로 사용할 수 있는 몰입감 있는 스토리텔링 대본을 작성해줘.
+
+작성 기준:
+- 주제의 성격에 맞는 어조를 스스로 판단해 선택할 것
+- 첫 문장은 청자의 관심을 끌 수 있는 강력한 도입으로 시작할 것
+- 전체 이야기는 다음 구조를 따를 것: 발단 → 전개 → 위기 → 절정 → 결말
+- 실제 나레이션으로 읽었을 때 호흡이 자연스럽고 장면이 떠오르도록 작성할 것
+- 메시지가 있다면 설교처럼 보이지 않게 이야기 흐름 속에 자연스럽게 녹일 것
+
+출력 형식:
+[전체 이야기 요약]
+- 전체 흐름을 파악할 수 있는 3줄 요약
+[최종 나레이션 대본]
+- 장면 구분 없이 자연스럽게 이어지는 낭독용 대본</div>
+                            <button onclick="copyToClipboard('prompt1')" class="magic-btn px-10 py-4 rounded-full shadow-lg active:scale-95">주문 복사 (Copy)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 2 -->
+            <div class="magic-toggle rounded-2xl overflow-hidden shadow-md" id="step2-toggle">
+                <button onclick="toggleStep('step2-toggle')" class="w-full p-6 text-left flex justify-between items-center bg-green-900/10 hover:bg-green-900/20">
+                    <div>
+                        <span class="gothic-header font-black text-xl" style="color:var(--slytherin-green)">STEP 2.</span>
+                        <h2 class="text-2xl font-black ml-2 inline-block myeongjo-bold text-green-950">캐릭터 고정 참조 이미지</h2>
+                    </div>
+                    <svg class="toggle-icon w-8 h-8 text-green-900" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div class="toggle-content">
+                    <div class="p-8 border-t border-green-900/20">
+                        <div class="relative">
+                            <div class="prompt-box p-6 rounded-xl mb-5 shadow-inner border-green-800" id="prompt2" style="border-left-color: var(--slytherin-green);">[사용자 입력]
+- 원하는 이미지 스타일: <span class="text-red-700 font-black">&lt;선택 또는 직접 입력&gt;</span>
+
+※ 선택 예시: photorealistic, 시네마틱 3D 애니메이션, 픽사풍 3D 캐릭터, 3D 디즈니 스타일, 세미 리얼리스틱 3D 일러스트, 동화책 스타일, 다크 판타지 등
+
+위에서 생성한 스토리텔링 대본을 기준으로, 이야기에 등장하는 주요 인물을 추출하고 각 인물별 캐릭터 참조 이미지용 프롬프트를 만들어줘.
+
+규칙:
+- 이야기 흐름상 중요한 인물만 선별할 것
+- 각 인물은 고유한 캐릭터로 인식될 수 있도록 작성할 것
+- 모든 캐릭터는 전신(full body)이 명확히 보이는 참조 이미지 기준으로 작성할 것
+- 외형 설명은 이미지 생성에 필요한 핵심 특징만 포함할 것
+- 얼굴 클로즈업이나 상반신 위주의 묘사는 피하고, 자세·실루엣·복장 전체가 드러나도록 설정할 것
+- 모든 캐릭터는 동일한 이미지 스타일을 적용할 것
+- 중립적인 포즈와 안정적인 구도를 유지할 것
+
+출력 형식:
+[Character List]
+- 등장인물 이름 + 역할 요약
+[EN - Character Reference Image Prompts]
+- 영어 프롬프트 작성 (full body, clear silhouette 포함)
+[KR - Character Description]
+- 각 번호별 캐릭터 한글 설명</div>
+                            <button onclick="copyToClipboard('prompt2')" class="magic-btn px-10 py-4 rounded-full shadow-lg active:scale-95" style="background:var(--slytherin-green)">주문 복사 (Copy)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 3 -->
+            <div class="magic-toggle rounded-2xl overflow-hidden shadow-md" id="step3-toggle">
+                <button onclick="toggleStep('step3-toggle')" class="w-full p-6 text-left flex justify-between items-center bg-blue-900/10 hover:bg-blue-900/20">
+                    <div>
+                        <span class="gothic-header font-black text-xl" style="color:var(--dark-navy)">STEP 3.</span>
+                        <h2 class="text-2xl font-black ml-2 inline-block myeongjo-bold text-blue-950">핵심 장면 이미지 생성</h2>
+                    </div>
+                    <svg class="toggle-icon w-8 h-8 text-blue-900" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div class="toggle-content">
+                    <div class="p-8 border-t border-blue-900/20">
+                        <div class="relative">
+                            <div class="prompt-box p-6 rounded-xl mb-5 shadow-inner border-blue-900" id="prompt3" style="border-left-color: var(--dark-navy);">[사용자 입력]
+- 생성할 이미지 총 개수 (N): <span class="text-red-700 font-black">&lt;N장&gt;</span>
+
+스토리 대본을 기준으로, Whisk에서 바로 사용할 수 있는 이미지 프롬프트를 생성해줘.
+
+규칙:
+- N은 전체 대본 기준 이미지 총 개수
+- 시각적으로 가장 중요한 핵심 장면만 선별하여 시간 순서대로 배열할 것
+- 한 이미지에는 하나의 핵심 상황만 담을 것
+- 캐릭터 외형은 직접 설명하지 말고 “based on reference images”라고만 표현할 것
+
+출력 형식:
+[EN - Image Prompts]
+- 영어 이미지 프롬프트 (한 줄씩, 한 줄 공백 간격)
+[KR - Prompt Meaning]
+- 장면 구분 설명 및 참조 인물 안내</div>
+                            <button onclick="copyToClipboard('prompt3')" class="magic-btn px-10 py-4 rounded-full shadow-lg active:scale-95" style="background:var(--dark-navy)">주문 복사 (Copy)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 4 -->
+            <div class="magic-toggle rounded-2xl overflow-hidden border-yellow-600 shadow-xl" id="step4-toggle">
+                <button onclick="toggleStep('step4-toggle')" class="w-full p-6 text-left flex justify-between items-center bg-yellow-600/10 hover:bg-yellow-600/20">
+                    <div>
+                        <span class="gothic-header font-black text-xl" style="color:var(--hogwarts-gold)">STEP 4.</span>
+                        <h2 class="text-2xl font-black ml-2 inline-block myeongjo-bold text-yellow-950">영상 행동 묘사 (Grok 연관성 강화)</h2>
+                    </div>
+                    <svg class="toggle-icon w-8 h-8 text-yellow-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div class="toggle-content">
+                    <div class="p-8 border-t border-yellow-600/20">
+                        <p class="mb-5 text-gray-950 font-black text-lg"><strong>역할:</strong> 정적 이미지에 서사적 생명력을 부여<br><strong>포인트:</strong> <span class="text-red-900 underline decoration-2">상위 스토리 대본 및 장면 이미지와 완벽한 연관성</span> 유지</p>
+                        <div class="relative">
+                            <div class="prompt-box p-6 rounded-xl mb-5 shadow-inner border-yellow-700" id="prompt4" style="border-left-color: var(--hogwarts-gold);">이미지 프롬프트에 해당하는 장면을 기준으로, 각 장면을 짧은 영상으로 만들기 위한 영상 행동 묘사 프롬프트를 작성해줘.
+
+핵심 마법 규칙:
+- 한국어로만 작성할 것.
+- 장면의 시간 흐름 순서를 그대로 유지할 것.
+- **[중요] 상위 단계에서 확정된 스토리 대본의 맥락과 캐릭터의 감정선을 충실히 반영할 것.**
+- 행동 묘사가 전체 이야기의 주제 및 분위기(예: 대본상의 긴박함, 평화로움 등)와 모순되지 않도록 주의할 것.
+- 외형, 의상, 배경, 스타일은 다시 설명하지 말 것.
+- 카메라, 렌즈, 조명, 샷 구성 같은 기술적 표현은 금지할 것.
+- 한 줄 = 한 장면 (핵심 행동/변화만 포함).
+- 정적인 장면이 자연스럽게 살아 움직이도록 서사적 개연성을 갖춘 행동만 묘사할 것.
+
+출력 형식:
+[영상 프롬프트]
+- Grok에서 그대로 복사해 사용할 수 있는 서사 중심의 한 줄 행동 묘사</div>
+                            <button onclick="copyToClipboard('prompt4')" class="magic-btn px-10 py-4 rounded-full shadow-lg active:scale-95" style="background:var(--hogwarts-gold); color: #000; border-color: #000;">주문 복사 (Copy)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Warning Section -->
+        <div class="mt-20 p-8 parchment-bg rounded-2xl border-4 border-red-950 shadow-2xl">
+            <h3 class="gothic-header text-2xl font-black mb-6 flex items-center text-red-950">
+                <span class="mr-4 text-4xl">⚠️</span> 마법 사용 시 엄수 사항
+            </h3>
+            <div class="text-lg space-y-5 font-black text-gray-950 leading-relaxed">
+                <p>📍 <strong>계정 보호:</strong> 자동화 툴 사용 시 반드시 <span class="text-red-800 underline">테스트용 부계정</span>을 이용하십시오. (크롬 프로필 분리 권장)</p>
+                <p>📍 <strong>투명한 공개:</strong> 유튜브 업로드 시 <span class="text-blue-900 underline">[변경된 콘텐츠]</span> 옵션에서 AI 생성물임을 알리십시오.</p>
+                <p>📍 <strong>창의적 기여:</strong> AI는 조수일 뿐입니다. 당신의 <span class="text-green-900 underline">기획·편집·구성</span>이 담긴 작품을 제작하십시오.</p>
+            </div>
+        </div>
+
+        <!-- Magic Tools (Portkeys) -->
+        <div class="mt-16">
+            <h3 class="gothic-header text-center text-2xl font-black mb-10 myeongjo-bold text-red-950">마법 포트키 (Magic Portkeys)</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-center">
+                <!-- Gemini -->
+                <a href="https://gemini.google.com/app" target="_blank" class="portkey-card p-6 rounded-2xl">
+                    <span class="text-4xl block mb-3">✨</span>
+                    <p class="font-black text-red-950 text-lg uppercase">Gemini</p>
+                    <p class="text-xs text-gray-800 font-bold">아이디어 및 대본 생성</p>
+                </a>
+                <!-- Whisk -->
+                <a href="https://labs.google/fx/tools/whisk" target="_blank" class="portkey-card p-6 rounded-2xl">
+                    <span class="text-4xl block mb-3">🖼️</span>
+                    <p class="font-black text-red-950 text-lg uppercase">Whisk</p>
+                    <p class="text-xs text-gray-800 font-bold">이미지 무료 생성</p>
+                </a>
+                <!-- Grok -->
+                <a href="https://grok.com/" target="_blank" class="portkey-card p-6 rounded-2xl">
+                    <span class="text-4xl block mb-3">📽️</span>
+                    <p class="font-black text-red-950 text-lg uppercase">Grok</p>
+                    <p class="text-xs text-gray-800 font-bold">동영상 무료 생성</p>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <!-- Auto Whisk -->
+                <a href="https://chromewebstore.google.com/detail/auto-whisk-automator-for/gedfnhdibkfgacmkbjgpfjihacalnlpn" target="_blank" class="portkey-card p-6 rounded-2xl flex items-center group">
+                    <span class="text-3xl mr-4 group-hover:scale-125 transition-transform">⚙️</span>
+                    <div>
+                        <p class="font-black text-red-950 text-lg">Auto Whisk 다운로드</p>
+                        <p class="text-xs text-gray-800 font-bold italic">이미지 자동화 확장 프로그램</p>
+                    </div>
+                </a>
+                <!-- Auto Grok -->
+                <a href="https://chromewebstore.google.com/detail/grok-automation-auto-grok/kpeloeongamilgpjaibcdmldenfmdngp" target="_blank" class="portkey-card p-6 rounded-2xl flex items-center group">
+                    <span class="text-3xl mr-4 group-hover:scale-125 transition-transform">⚡</span>
+                    <div>
+                        <p class="font-black text-red-950 text-lg">Auto Grok 다운로드</p>
+                        <p class="text-xs text-gray-800 font-bold italic">동영상 자동화 확장 프로그램</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-24 text-center">
+            <div class="h-1 w-full bg-gradient-to-r from-transparent via-red-950 to-transparent mb-10"></div>
+            <div class="space-y-3 text-gray-950 font-black">
+                <p class="myeongjo-bold text-2xl text-red-950">출처 : © JOVELY CLASS</p>
+                <p class="text-lg">활용 및 문의 : <a href="mailto:info@aiclab2020.com" class="text-red-900 hover:text-blue-900 underline decoration-4">info@aiclab2020.com</a></p>
+            </div>
+            <p class="mt-12 gothic-header text-sm opacity-50 tracking-[0.4em]">"Mischief Managed."</p>
+        </div>
+
+    </div>
+
+    <!-- Magic Toast Notification -->
+    <div id="magic-toast">📜 마법의 주문이 양피지에 복사되었습니다!</div>
+
+    <script>
+        function toggleStep(id) {
+            const el = document.getElementById(id);
+            el.classList.toggle('toggle-open');
+        }
+
+        function copyToClipboard(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            
+            try {
+                document.execCommand('copy');
+                const toast = document.getElementById("magic-toast");
+                toast.className = "show";
+                setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+            } catch (err) {
+                console.error('Copy failed:', err);
+            }
+            document.body.removeChild(textArea);
+        }
+    </script>
+</body>
+</html>

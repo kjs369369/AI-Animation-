@@ -1,0 +1,36 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --color-hogwarts-burgundy: #740001;
+  --color-slytherin-green: #1a472a;
+  --color-hogwarts-gold: #d3a625;
+  --color-dark-navy: #222f5b;
+  --color-parchment: #f4e4bc;
+  --color-aged-paper: #e2d1a6;
+  --color-pure-black: #000000;
+
+  --font-cinzel: "Cinzel", serif;
+  --font-myeongjo: "Nanum Myeongjo", serif;
+  --font-sans: "Noto Sans KR", sans-serif;
+}
+
+body {
+  background-color: #0a0a0a;
+  color: var(--color-pure-black);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+/* Custom Utilities for Parchment */
+.parchment-bg {
+  background: var(--color-parchment);
+  background-image: url("https://www.transparenttextures.com/patterns/p6.png");
+  box-shadow:
+    0 0 70px rgba(0, 0, 0, 0.8),
+    inset 0 0 120px rgba(139, 69, 19, 0.35);
+  border: 12px solid transparent;
+  border-image: url("https://img.freepik.com/free-vector/vintage-ornamental-frame-design_53876-89640.jpg")
+    30 round;
+}
